@@ -46,8 +46,22 @@ if ($currentPrincipal.IsInRole([System.Security.Principal.WindowsBuiltInRole]::A
     exit 1
 }
 
+# The embedded C# below compiles as-is on Windows PowerShell 5.1 (.NET Framework). On
+# PowerShell 7 (.NET) the same types sit in different assemblies: ConcurrentQueue is in
+# System.Collections.Concurrent and Message is forwarded to System.Windows.Forms.Primitives,
+# which Add-Type does not reference by default, so compilation failed before any window
+# opened. Reference those assemblies explicitly on PowerShell 7.
+$script:HookRefs = @()
+$script:PointerRefs = @('System.Windows.Forms')
+if ($PSVersionTable.PSEdition -eq 'Core') {
+    $script:HookRefs = @('System.Runtime', 'System.Collections', 'System.Collections.Concurrent', 'System.Threading', 'System.Diagnostics.Process', 'System.Runtime.InteropServices', 'System.ComponentModel.Primitives', 'System.Linq', 'System.Memory', 'System.Console', 'netstandard')
+    $script:PointerRefs = @('System.Runtime', 'System.Windows.Forms', 'System.Windows.Forms.Primitives', 'System.Collections.Concurrent', 'System.Threading', 'System.Runtime.InteropServices', 'System.ComponentModel.Primitives', 'System.Drawing.Primitives', 'netstandard')
+}
+
 if (-not ("GlobalInputDiagnostics" -as [type])) {
-    Add-Type -TypeDefinition @"
+    $hookParams = @{}
+    if ($script:HookRefs.Count) { $hookParams.ReferencedAssemblies = $script:HookRefs }
+    Add-Type @hookParams -TypeDefinition @"
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -354,7 +368,7 @@ public static class GlobalInputDiagnostics
 # The filter only observes messages delivered to this application; it is enabled
 # while the Touchscreen Diagnostics window is open.
 if (-not ("PointerDiagnostics" -as [type])) {
-    Add-Type -ReferencedAssemblies 'System.Windows.Forms' -TypeDefinition @"
+    Add-Type -ReferencedAssemblies $script:PointerRefs -TypeDefinition @"
 using System;
 using System.Collections.Concurrent;
 using System.Globalization;

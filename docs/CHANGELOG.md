@@ -40,6 +40,12 @@ prompt sequence and the NMAP-03 `brute` warning all produced valid nmap lines)
   `--script=http-title,ssl-cert`). The flag column now widens to the longest flag.
 
 **Stand alone scripts\Input-and-Hardware-Diagnostics.ps1**
+- **The script did not start on PowerShell 7.** Its embedded C# failed to compile there
+  (`ConcurrentQueue`, `HashSet` and `Message` live in assemblies `Add-Type` does not reference by
+  default on .NET), so it exited before any window opened. On PowerShell 7 it now passes the
+  references the code needs; Windows PowerShell 5.1 compiles exactly as before. Verified by
+  compiling the three types on PowerShell 7.6 only: the window, the hook and the other
+  windows have not been run there.
 - **The feed's Modifiers column was always empty.** `Write-Feed` set `$mods` to an empty
   string and never assigned it, and the poll loop never passed the modifier state it had
   in hand, so a column 80 px wide showed nothing on every row.
