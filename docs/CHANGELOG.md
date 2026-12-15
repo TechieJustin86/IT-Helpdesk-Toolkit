@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Network Scanning: five tools that build nmap command lines (290 -> 295 tools, 23 -> 24
+  categories).** NMAP-01 offers the common scans as presets, NMAP-02 builds one step by
+  step (technique, ports, timing, detection, output file), NMAP-03 builds an NSE script
+  scan by category or by name, NMAP-04 reports whether nmap and the Npcap driver are
+  installed and can install nmap with winget, and NMAP-05 is a reference of the usual
+  helpdesk questions with the scan that answers each.
+  - The builders **do not run a scan**. Each prints the command, explains every flag it
+    used, and copies the line to the clipboard, so the person running it chooses when and
+    where - and they work whether or not nmap is installed on the PC in front of you.
+  - Script categories that can lock accounts, change state or crash a service (`brute`,
+    `exploit`, `dos`, `vuln`, `auth`) are labelled as such in the picker and produce an
+    extra warning next to the command.
+  - Targets and output paths are rejected if they contain shell metacharacters, since a
+    generated line is meant to be pasted into a terminal.
+  - Every generated command carries the reminder to scan only what you are responsible
+    for or have written permission to test, and is recorded in the toolkit log.
+
 ### Fixed
 
 **Stand alone scripts\Input-and-Hardware-Diagnostics.ps1**

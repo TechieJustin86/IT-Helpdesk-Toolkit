@@ -1,6 +1,6 @@
 # IT Helpdesk Toolkit v1.6
 
-An all-in-one PowerShell toolbox for Windows support with **290 tools in 23 categories**. Core tools need nothing installed; the optional Active Directory and Microsoft 365 tools install their modules on request. Runs on Windows PowerShell 5.1 and PowerShell 7.
+An all-in-one PowerShell toolbox for Windows support with **295 tools in 24 categories**. Core tools need nothing installed; the optional Active Directory and Microsoft 365 tools install their modules on request. Runs on Windows PowerShell 5.1 and PowerShell 7.
 
 See [docs/GUIDE.md](docs/GUIDE.md) for everyday tasks, logs and troubleshooting, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it's built, and [docs/CHANGELOG.md](docs/CHANGELOG.md) for what's changed.
 
@@ -156,10 +156,13 @@ There is no launcher, and double-clicking a `.ps1` in Explorer opens it in Notep
 | **Settings & Configuration** (3) | Recommendations & best practices · About the toolkit · Performance metrics |
 | **Recommendations** (4) | Runtime diagnostics · Recommendations for this PC · Performance baseline · Health check summary |
 | **Toolkit Administration** (6) | Toolkit configuration · Toolkit integrity check · Toolkit diagnostics · Clear error log · Security audit report · About this toolkit |
+| **Network Scanning** (5) | Basic scan builder · Advanced scan builder · NSE script builder · nmap status and install · Which scan answers which question |
 
-**Total: 290 tools across 23 categories** (run `HelpdeskToolkit.ps1 -List` for the live list)
+**Total: 295 tools across 24 categories** (run `HelpdeskToolkit.ps1 -List` for the live list)
 
 **Active Directory** tools need the RSAT ActiveDirectory module, which AD-02 installs on Pro, Enterprise or Education editions, plus AD permissions for changes such as unlock or password reset. **Microsoft 365** tools need Microsoft's Graph PowerShell modules, which M365-02 installs for the current user, and a sign-in with M365-03; the session is reused until you disconnect or close the toolkit. Until a module is installed, the tools that need it stop with a note saying which tool installs it.
+
+**Network Scanning** tools build nmap command lines and copy them to the clipboard; they never run a scan themselves, so they work whether or not nmap is installed. NMAP-04 reports whether it is and can install it with winget. Scan only networks and hosts you are responsible for, or have written permission to test.
 
 **Remote Computers** tools use your current Windows login, so you need admin rights on the target PC. They use WinRM when it's available and fall back to RPC/DCOM, the same connection Computer Management uses. **RMT-01** shows which of these the target allows.
 

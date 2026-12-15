@@ -920,7 +920,7 @@ $Script:CategoryIcons = @{
     'System Information' = 0xE770; 'Network' = 0xE774; 'Maintenance & Repair' = 0xE90F; 'Apps & Office' = 0xE71D
     'Security' = 0xEA18; 'Users & Accounts' = 0xE716; 'Troubleshooting' = 0xE9D9; 'Remote Computers' = 0xE8AF
     'Reports' = 0xE9F9; 'Quick Launch' = 0xE945; 'Hardware & Peripherals' = 0xE772; 'Active Directory' = 0xE902
-    'Microsoft 365' = 0xE753; 'Tickets & Cases' = 0xE70B
+    'Microsoft 365' = 0xE753; 'Tickets & Cases' = 0xE70B; 'Network Scanning' = 0xE721
 }
 
 $Script:QuickAccessMax = 6
