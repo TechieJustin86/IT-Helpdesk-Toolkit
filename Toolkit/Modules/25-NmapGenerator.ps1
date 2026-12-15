@@ -28,11 +28,15 @@ function Get-NmapPath {
 function Read-NmapTarget {
     $target = "$(Read-Host '  Target: IP, name, range (10.0.0.1-50) or CIDR (10.0.0.0/24)')".Trim()
     if (-not $target) { return $null }
-    if ($target -match '[&|;<>`$''"(){}\[\]\\]') {
-        Write-Err 'A target cannot contain & | ; < > ` $ quotes or brackets - that would run as a second command when the line is pasted into a terminal.'
+    # Allow-list rather than block-list: letters, digits and . : - _ / , cover names, IPv4/IPv6,
+    # ranges and CIDR. A space separates several targets. Anything else (% ^ ! * ? ~ # @ and
+    # the shell metacharacters) is refused, because a pasted line would expand or chain it.
+    if ($target -notmatch '^[A-Za-z0-9._:/,\s-]+$') {
+        Write-Err 'A target can contain only letters, digits and . : - _ / , (and spaces between several targets). Characters such as & | ; < > ` $ % quotes or brackets would run as a second command when the line is pasted into a terminal.'
         return $null
     }
-    if ($target -match '^-') { Write-Err 'A target cannot start with "-" - nmap would read it as an option.'; return $null }
+    # A word starting with "-" would be read by nmap as an option, e.g. "10.0.0.1 --script=brute"
+    if ($target -split '\s+' | Where-Object { $_ -like '-*' }) { Write-Err 'A target cannot start with "-" - nmap would read it as an option.'; return $null }
     return $target
 }
 
@@ -56,7 +60,9 @@ function Show-NmapCommand {
 
     if (@($Explain).Count) {
         Write-Section 'What each part does'
-        foreach ($item in $Explain) { Write-Host ('    {0,-22} {1}' -f $item.Flag, $item.Means) }
+        # Column as wide as the longest flag, so --script=a,b,c does not run into its description
+        $width = [Math]::Max(22, (@($Explain) | ForEach-Object { "$($_.Flag)".Length } | Measure-Object -Maximum).Maximum + 2)
+        foreach ($item in $Explain) { Write-Host ("    {0,-$width} {1}" -f $item.Flag, $item.Means) }
         Write-Host ''
     }
 
@@ -171,7 +177,8 @@ Add-Tool -Id 'NMAP-02' -Category 'Network Scanning' -Name 'Advanced scan builder
         $arguments += '-O'
         $explain += [pscustomobject]@{ Flag = '-O'; Means = 'Guess the OS from the network stack (needs Administrator and Npcap)' }
     }
-    if (Confirm-Action 'Skip host discovery (-Pn)? Use this when the host blocks ping.') {
+    # -sn is a discovery-only scan, so -Pn (skip discovery) would contradict it
+    if ($technique.Flag -ne '-sn' -and (Confirm-Action 'Skip host discovery (-Pn)? Use this when the host blocks ping.')) {
         $arguments += '-Pn'
         $explain += [pscustomobject]@{ Flag = '-Pn'; Means = 'Assume the host is up and scan it even if it does not answer ping' }
     }
@@ -195,7 +202,7 @@ Add-Tool -Id 'NMAP-02' -Category 'Network Scanning' -Name 'Advanced scan builder
     if ($output.Flag) {
         $path = "$(Read-Host '  File path for the results, without an extension')".Trim()
         if (-not $path) { Write-Err 'No path given - nothing was added.'; return }
-        if ($path -match '[&|;<>`$''"]') { Write-Err 'That path contains a character that would break the command when pasted into a terminal.'; return }
+        if ($path -match '[&|;<>`$''"%^]') { Write-Err 'That path contains a character that would break the command when pasted into a terminal.'; return }
         if ($path -match '\s') { $path = '"{0}"' -f $path }
         $arguments += @($output.Flag, $path)
         $explain += [pscustomobject]@{ Flag = "$($output.Flag) $path"; Means = $output.Means }

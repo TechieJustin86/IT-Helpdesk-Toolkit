@@ -27,6 +27,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+**NMAP-01 to NMAP-05** (first run on Windows; the presets, the full NMAP-02
+prompt sequence and the NMAP-03 `brute` warning all produced valid nmap lines)
+- **The target check was a block-list.** A target such as `10.0.0.1 --script=brute` or
+  `%COMSPEC%` passed it, so extra nmap options or an environment expansion could ride along
+  in the pasted line. It is now an allow-list (letters, digits and `. : - _ / ,`, with
+  spaces between several targets) and any space-separated word starting with `-` is
+  refused. Output paths in NMAP-02 also reject `%` and `^`.
+- **NMAP-02 offered `-Pn` after choosing the discovery-only `-sn` scan**, producing
+  `nmap -sn -Pn`, which contradicts itself. The question is skipped for `-sn`.
+- **A long flag ran into its description** in "What each part does" (for example
+  `--script=http-title,ssl-cert`). The flag column now widens to the longest flag.
+
 **Stand alone scripts\Input-and-Hardware-Diagnostics.ps1**
 - **The feed's Modifiers column was always empty.** `Write-Feed` set `$mods` to an empty
   string and never assigned it, and the poll loop never passed the modifier state it had
