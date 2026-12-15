@@ -2,7 +2,7 @@
 
 An all-in-one PowerShell toolbox for Windows support with **295 tools in 24 categories**. Core tools need nothing installed; the optional Active Directory and Microsoft 365 tools install their modules on request. Runs on Windows PowerShell 5.1 and PowerShell 7.
 
-See [docs/GUIDE.md](docs/GUIDE.md) for everyday tasks, logs and troubleshooting, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it's built, and [docs/CHANGELOG.md](docs/CHANGELOG.md) for what's changed.
+See [docs/GUIDE.md](docs/GUIDE.md) for everyday tasks, logs and troubleshooting, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it's built, [docs/TESTING.md](docs/TESTING.md) for the manual test checklist, and [docs/CHANGELOG.md](docs/CHANGELOG.md) for what's changed.
 
 ## Start
 
