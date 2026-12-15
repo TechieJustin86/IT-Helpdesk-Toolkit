@@ -73,6 +73,8 @@ Everything you commit is visible to everyone, and git history is permanent: a se
 
 ### Testing Your Changes
 
+`docs/TESTING.md` is the manual checklist for behaviour the automated checks cannot reach: CI parses every file and loads every module, but never runs a tool's `-Action` block.
+
 1. **Registration test** - loads every module and checks IDs, aliases and the README counts:
    ```powershell
    .\Tests\Test-ToolRegistration.ps1
