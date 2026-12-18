@@ -12,7 +12,9 @@ Add-Tool -Id 'BATCH-01' -Category 'Batch Operations' -Name 'Bulk restart PCs' -D
     if (-not $message) { $message = 'Your computer will restart in ' + $minutes + ' minutes' }
 
     if ($minutes -notmatch '^\d+$') { $minutes = 5 }
-    $computerList = @($computers -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    # Every name is checked first: each one lands on a shutdown.exe command line
+    $computerList = Get-ValidHostList $computers
+    if ($null -eq $computerList) { return }
     if (-not $computerList.Count) { Write-Info 'No computers entered.'; return }
     $seconds = [int]$minutes * 60
     $message = $message.Replace('"', "'")
@@ -175,7 +177,14 @@ Add-Tool -Id 'BATCH-05' -Category 'Batch Operations' -Name 'Apply Windows update
     Write-Section 'Bulk Windows Update Trigger'
 
     $computers = Read-Host '  Enter computer names (comma-separated)'
-    $computerList = $computers -split ',' | ForEach-Object { $_.Trim() }
+    $computerList = Get-ValidHostList $computers
+    if ($null -eq $computerList) { return }
+    if (-not $computerList.Count) { Write-Info 'No computers entered.'; return }
+
+    # This changes state on every PC listed, so name them and ask first
+    Write-Info "Targets ($($computerList.Count)): $($computerList -join ', ')"
+    if (-not (Confirm-Action "Trigger a Windows Update check on $($computerList.Count) computer(s)?")) { Write-Info 'Cancelled - nothing was changed.'; return }
+    Write-Log "BATCH-05: update check triggered on $($computerList -join ', ')"
 
     Write-Info "Triggering update check on $($computerList.Count) computer(s)..."
     Write-Host ''
@@ -198,15 +207,37 @@ Add-Tool -Id 'BATCH-06' -Category 'Batch Operations' -Name 'Run script on multip
     Write-Section 'Remote Script Execution'
 
     $computers = Read-Host '  Enter computer names (comma-separated)'
-    $scriptPath = Read-Host '  Path to PowerShell script'
+    $computerList = Get-ValidHostList $computers
+    if ($null -eq $computerList) { return }
+    if (-not $computerList.Count) { Write-Info 'No computers entered.'; return }
 
-    if (-not (Test-Path $scriptPath)) {
-        Write-Err "Script not found: $scriptPath"
+    $scriptPath = "$(Read-Host '  Path to PowerShell script')".Trim().Trim('"')
+    if (-not $scriptPath) { return }
+    if (-not (Test-Path -LiteralPath $scriptPath -PathType Leaf)) { Write-Err "Script not found: $scriptPath"; return }
+    if ([IO.Path]::GetExtension($scriptPath) -ne '.ps1') { Write-Err 'Only .ps1 scripts can be sent.'; return }
+
+    # The file is read ONCE, and the hash is of exactly those bytes: hashing and sending
+    # separate reads would let the file change between the check and the run.
+    $bytes = [IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $scriptPath).ProviderPath)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { $hash = ([BitConverter]::ToString($sha.ComputeHash($bytes)) -replace '-', '') } finally { $sha.Dispose() }
+    $reader = New-Object IO.StreamReader((New-Object IO.MemoryStream(, $bytes)), [Text.Encoding]::UTF8, $true)
+    try { $scriptContent = $reader.ReadToEnd() } finally { $reader.Dispose() }
+    $scriptName = [IO.Path]::GetFileName($scriptPath)
+
+    Write-Host ''
+    Write-Warn 'This sends a script to other PCs and runs it there with your current Windows login.'
+    Write-Check 'INFO' 'Script' $scriptName
+    Write-Check 'INFO' 'Size' ("{0:N0} bytes, {1:N0} lines" -f $bytes.Length, @($scriptContent -split "`n").Count)
+    Write-Check 'INFO' 'SHA-256' $hash
+    Write-Check 'INFO' "Targets ($($computerList.Count))" ($computerList -join ', ')
+    Write-Host ''
+    if (-not (Confirm-DestructiveAction -Action "Run $scriptName on $($computerList.Count) computer(s)" -Target ($computerList -join ', '))) {
+        Write-Info 'Cancelled - nothing was sent.'
         return
     }
-
-    $computerList = $computers -split ',' | ForEach-Object { $_.Trim() }
-    $scriptContent = Get-Content -Path $scriptPath -Raw
+    # The audit trail records this PC, not the targets, so the targets and the script's hash go in the log
+    Write-Log "BATCH-06: ran $scriptName (SHA-256 $hash) on $($computerList -join ', ')"
 
     Write-Info "Running script on $($computerList.Count) computer(s)..."
     Write-Host ''

@@ -12,7 +12,9 @@ function Read-RemoteComputer {
     $c = Read-Host "  $prompt"
     if (-not $c) { $c = $Script:LastRemote }
     if (-not $c) { return $null }
-    $Script:LastRemote = $c.Trim()
+    $c = Get-ValidHostName $c
+    if (-not $c) { return $null }
+    $Script:LastRemote = $c
     $Script:LastRemote
 }
 
@@ -259,6 +261,8 @@ Add-Tool -Id 'REM-20' -Category 'Remote Computers' -Name 'Copy files to remote c
     Write-Info 'This will copy one or more files to a remote computer.'
 
     $computerName = "$(Read-Host '  Remote computer name')".Trim()
+    if (-not $computerName) { return }
+    $computerName = Get-ValidHostName $computerName
     if (-not $computerName) { return }
 
     $sourcePaths = @()

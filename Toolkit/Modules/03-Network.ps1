@@ -67,6 +67,8 @@ Add-Tool -Id 'NET-06' -Category 'Network' -Name 'Test TCP port' -Description 'Ch
 Add-Tool -Id 'NET-07' -Category 'Network' -Name 'Traceroute' -Description 'Trace the route to a host' -Action {
     $h = Read-Host '  Host [8.8.8.8]'
     if (-not $h) { $h = '8.8.8.8' }
+    $h = Get-ValidHostName $h
+    if (-not $h) { return }
     $null = Invoke-External 'tracert.exe' "-d -w 1000 -h 25 $h"
 }
 

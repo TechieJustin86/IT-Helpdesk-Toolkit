@@ -27,6 +27,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+**Security review follow-ups**
+- **Values typed into a prompt could add options or a second command to a command line.**
+  MNT-06 put the drive into `cmd.exe /c "echo Y| chkdsk <drive> ..."`, so `C: & calc` ran a
+  second command; NET-07, RMT-07 and BATCH-01 passed the host to `tracert.exe` and
+  `shutdown.exe` as one string, so `8.8.8.8 -w 1` added options; APP-11 did the same with a
+  winget package Id. New helpers in `Core\Common.ps1` (`Get-ValidHostName`,
+  `Get-ValidHostList`, `Get-ValidDriveLetter`, `Get-ValidWingetId`) allow only the characters
+  those values can legitimately contain. `Read-RemoteComputer` uses it, so every tool that asks
+  for a single remote computer is covered. In a list, one bad name refuses the whole batch rather than being skipped.
+- **BATCH-06 ran any script on any number of PCs with no confirmation.** It now reads the
+  script once, shows its SHA-256, size, line count and the full target list, requires `yes`
+  to be typed, accepts only `.ps1` files, and writes the script name, hash and targets to
+  `toolkit.log` (the audit trail records this PC, not the targets).
+- **BATCH-05 changed state on every listed PC without asking.** It now lists the targets and
+  asks first, and logs them.
+- **INTUNE-02 never synced anything.** It wrote an `EnrollmentStatus` value to HKCU that
+  nothing reads, then ran `syncmlexec.exe`, which does not exist on Windows. It now starts the
+  enrollment's `PushLaunch` scheduled task and waits up to a minute for the last-sync time to
+  move. **It is now marked admin**, because the task runs as SYSTEM and a standard user cannot
+  start it. It also says so, and does nothing, on a PC that is not enrolled. The enrolled path
+  has not been run: it needs an Intune-enrolled PC.
+- **SECURITY.md** said there were no tagged releases (`v1.6.0` exists), carried a stale "last
+  updated" date, and did not mention that the toolkit runs whatever scripts sit in its own
+  folder. It now covers that, the input checks and BATCH-06's hash.
+
 **NMAP-01 to NMAP-05** (first run on Windows; the presets, the full NMAP-02
 prompt sequence and the NMAP-03 `brute` warning all produced valid nmap lines)
 - **The target check was a block-list.** A target such as `10.0.0.1 --script=brute` or

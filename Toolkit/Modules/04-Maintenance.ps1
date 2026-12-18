@@ -50,6 +50,9 @@ Add-Tool -Id 'MNT-06' -Category 'Maintenance & Repair' -Name 'Check disk (CHKDSK
     $c = Read-Host '  Choice'
     $drive = Read-Host "  Drive [$env:SystemDrive]"
     if (-not $drive) { $drive = $env:SystemDrive }
+    # Validated: the drive goes into a cmd.exe line below, where "C: & calc" would run calc
+    $drive = Get-ValidDriveLetter $drive
+    if (-not $drive) { return }
     if ($c -eq '1') { $null = Invoke-External 'chkdsk.exe' "$drive /scan" }
     elseif ($c -eq '2') {
         cmd.exe /c "echo Y| chkdsk $drive /f /r" | Out-Host
