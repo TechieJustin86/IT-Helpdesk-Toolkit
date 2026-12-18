@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-Only the latest code on the `master` branch is supported. There are no tagged releases or maintenance branches yet, so security fixes land on `master` and are recorded in [docs/CHANGELOG.md](docs/CHANGELOG.md).
+Only the latest code on the `master` branch is supported. Tags such as `v1.6.0` mark points in history but are not separately supported releases, and there are no maintenance branches, so security fixes land on `master` and are recorded in [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## Reporting Security Vulnerabilities
 
@@ -65,6 +65,7 @@ Read this before relying on the toolkit in a sensitive environment.
 - **It does not mask anything in its logs.** The log, error log and audit trail contain user names, computer names and the details of whatever failed. Treat `Toolkit\Logs\` as sensitive.
 - **It does not restrict who can read its logs.** They inherit the permissions of the folder the toolkit is in. On a flash drive formatted FAT32 or exFAT there are no file permissions at all, so anyone with the drive can read them.
 - **Some tools show secrets on screen when you ask them to:** saved Wi-Fi keys, BitLocker recovery keys and the Windows product key. They stay in the output pane unless you save or copy it.
+- **It runs whatever script files are in its own folder.** `Core\` and `Modules\` are loaded from the folder the toolkit sits in, with no signature or hash check. If you elevate with a separate admin account, anyone who can write to that folder can get their code run as that admin the next time you launch it. Keep the toolkit somewhere only administrators can write (not a user profile, a shared drive anyone can edit, or a USB stick you leave lying around), and re-check it after it has been somewhere else.
 - **It is not signed.** `Launch-GUI.bat` runs it with `-ExecutionPolicy Bypass`, which cannot override an execution policy set by Group Policy, so it will not run where policy requires signed scripts.
 - **It is not a compliance tool.** The audit trail and security checks can help gather evidence, but no tool maps to CIS, NIST, HIPAA, PCI-DSS or any other framework, and the toolkit has not been assessed against one.
 
@@ -104,15 +105,19 @@ Read this before relying on the toolkit in a sensitive environment.
    - Clear the output pane afterwards (`Ctrl+L`)
 
 ### Remote Operations
-1. **Network security**:
+1. **Computer names and package IDs are checked** before they go on a command line (restart and shutdown, traceroute, CHKDSK's drive, winget). Anything other than letters, digits and `. - _ :` (and `+` in a winget ID) is refused, and one bad name in a list refuses the whole list.
+
+2. **Run script on multiple PCs (BATCH-06)** reads the script once, shows its SHA-256, size and the full target list, and needs `yes` typed. The script name, hash and targets are written to `toolkit.log`, because the audit trail records only this PC. Compare the hash with `Get-FileHash` if the script came from somewhere you do not control.
+
+3. **Network security**:
    - Remote tools use your Windows login over WinRM, falling back to RPC/DCOM
    - You need admin rights on the target PC
 
-2. **Target system security**:
+4. **Target system security**:
    - Ensure target systems are trusted
    - Check SMB signing when available
 
-3. **Audit remote access**:
+5. **Audit remote access**:
    - Runs of remote tools are recorded in the audit trail, without the target name
    - Check the target system's own logs for what was done there
 
@@ -160,4 +165,4 @@ We thank the security community for responsible disclosure of vulnerabilities.
 
 ---
 
-**Last Updated**: October 19, 2026
+**Last Updated**: December 18, 2026

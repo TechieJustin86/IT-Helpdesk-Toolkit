@@ -87,27 +87,44 @@ Add-Tool -Id 'INTUNE-01' -Category 'Intune Management' -Name 'Check Intune enrol
     Write-Info 'To sync with Intune: Settings > Accounts > Access work or school > Sync'
 }
 
-Add-Tool -Id 'INTUNE-02' -Category 'Intune Management' -Name 'Force Intune device sync' -Description 'Trigger immediate MDM policy sync with Intune - forces device to pull latest policies and apply them' -Action {
+Add-Tool -Id 'INTUNE-02' -Category 'Intune Management' -Name 'Force Intune device sync' -Description 'Trigger immediate MDM policy sync with Intune - forces device to pull latest policies and apply them' -Admin -Action {
     Write-Section 'Intune Device Sync'
 
-    Write-Info 'Triggering device sync with Intune...'
-
-    # Trigger MDM sync via Registry
-    try {
-        reg add 'HKCU\Software\Microsoft\Windows\CurrentVersion\MDM' /v EnrollmentStatus /t REG_SZ /d 'Syncing' /f | Out-Null
-
-        # Use the syncmlexec
-        $scriptPath = "$env:WINDIR\System32\syncmlexec.exe"
-        if (Test-Path $scriptPath) {
-            & $scriptPath -start
-            Start-Sleep -Seconds 3
-            Write-Ok 'Sync initiated'
-        } else {
-            Write-Info 'Alternatively, sync via Settings > Accounts > Access work or school > Sync'
-        }
-    } catch {
-        Write-Err "Sync failed: $_"
+    $before = Get-IntuneEnrollment
+    if (-not $before.Enrolled) {
+        Write-Warn 'This PC is not enrolled in Intune, so there is nothing to sync. INTUNE-01 shows the enrollment status.'
+        return
     }
+
+    # Windows runs the sync from scheduled tasks it creates for the enrollment, under
+    # \Microsoft\Windows\EnterpriseMgmt\<enrollment id>\. "PushLaunch" is the one that
+    # starts a sync. This used to write an invented EnrollmentStatus value to HKCU (which
+    # nothing reads) and then run syncmlexec.exe, which does not exist on Windows, so it
+    # reported nothing useful. The tasks run as SYSTEM, so starting one needs Administrator.
+    $tasks = @(Get-ScheduledTask -TaskName 'PushLaunch' -ErrorAction SilentlyContinue | Where-Object { $_.TaskPath -like '\Microsoft\Windows\EnterpriseMgmt\*' })
+    if (-not $tasks.Count) {
+        Write-Warn 'The Intune sync task was not found on this PC.'
+        Write-Info 'Sync from Settings > Accounts > Access work or school > (your account) > Info > Sync.'
+        return
+    }
+
+    try {
+        foreach ($t in $tasks) { Start-ScheduledTask -InputObject $t -ErrorAction Stop }
+    } catch {
+        Write-Err "Could not start the sync task: $($_.Exception.Message)"
+        return
+    }
+    Write-Ok 'Sync requested. Waiting up to a minute for Intune to answer...'
+
+    for ($i = 0; $i -lt 12; $i++) {
+        Start-Sleep -Seconds 5
+        $now = Get-IntuneEnrollment
+        if ($now.LastSyncUtc -and $now.LastSyncUtc -ne $before.LastSyncUtc) {
+            Write-Ok "Synced. Last successful sync: $($now.LastSyncUtc.ToLocalTime().ToString('yyyy-MM-dd HH:mm:ss'))."
+            return
+        }
+    }
+    Write-Info 'The sync was requested but no new sync time has shown yet. It can take a few minutes: check INTUNE-01 again shortly.'
 }
 
 Add-Tool -Id 'INTUNE-03' -Category 'Intune Management' -Name 'Check Intune policies' -Description 'View active policies: BitLocker status, firewall state, Windows Defender status, password policy - confirms MDM is working' -Admin -Action {

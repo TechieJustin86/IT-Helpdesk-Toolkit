@@ -149,7 +149,7 @@ There is no launcher, and double-clicking a `.ps1` in Explorer opens it in Notep
 | **Auto-Repair** (5) | One-click PC tune-up* · Disable startup bloat* · Fix network issues* · Fix Windows Update* · Diagnose & fix common issues |
 | **Performance & Optimization** (5) | Performance snapshot · Optimize power plan* · Find memory leaks · Boot time analyzer* · Network speed test |
 | **Batch Operations** (6) | Bulk restart PCs* · Network inventory scan · Get software inventory (multi-PC) · Remote system info · Apply Windows updates (multi-PC)* · Run script on multiple PCs* |
-| **Intune Management** (5) | Check Intune enrollment status · Force Intune device sync · Check Intune policies* · Troubleshoot Intune issues* · Export device compliance info |
+| **Intune Management** (5) | Check Intune enrollment status · Force Intune device sync* · Check Intune policies* · Troubleshoot Intune issues* · Export device compliance info |
 | **Daily Utilities** (6) | Quick PC health check · Copy system info to clipboard · Open shared drives/resources · Generate device documentation · Remote desktop launcher · Send test email |
 | **Analytics** (3) | Tool usage analytics · Keyboard shortcuts · Reset usage analytics |
 | **Developer & Debugging** (7) | Tool explorer · Tool statistics · Run tool by ID · Search tools by name · Error log viewer · Error statistics · View tool source (manual) |

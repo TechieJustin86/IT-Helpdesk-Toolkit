@@ -205,6 +205,52 @@ function Confirm-DestructiveAction {
     return ($confirm -eq 'yes')
 }
 
+# Allow-list checks for text that is about to land on a command line or in a path.
+# Invoke-External hands ONE string to Start-Process, so a "host" of "8.8.8.8 -w 1" or a
+# "drive" of "C: /f" would add options of its own, and MNT-06 builds a cmd.exe line where
+# "C: & calc" would run a second command. The operator is already an administrator, so
+# this is about a bad paste or a typo doing something unintended, not a remote attacker.
+# Each returns the cleaned value, or $null after saying what was wrong.
+function Get-ValidHostName {
+    param([string]$Name)
+    $n = "$Name".Trim()
+    # a name or IPv4 address (cannot start with - or .), or an IPv6 address
+    if ($n -match '^[A-Za-z0-9][A-Za-z0-9._-]{0,252}$' -or $n -match '^(?=.*:)[0-9A-Fa-f:]{2,45}$') { return $n }
+    Write-Err "'$n' is not a valid computer name or IP address (letters, digits, . - _ and : only)."
+    return $null
+}
+
+# Comma-separated computer names. Returns the validated list (possibly empty), or $null if
+# ANY entry is invalid: a batch that silently skipped a mistyped name would look finished.
+function Get-ValidHostList {
+    param([string]$Text)
+    $list = @()
+    foreach ($entry in @("$Text" -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })) {
+        $name = Get-ValidHostName $entry
+        if (-not $name) { return $null }
+        $list += $name
+    }
+    , $list
+}
+
+# "C", "c:" or "C:" -> "C:"
+function Get-ValidDriveLetter {
+    param([string]$Drive)
+    $d = "$Drive".Trim()
+    if ($d -match '^[A-Za-z]:?$') { return ($d.Substring(0, 1).ToUpper() + ':') }
+    Write-Err "'$d' is not a drive letter (use something like C or C:)."
+    return $null
+}
+
+# winget package IDs look like Microsoft.VisualStudioCode, 7zip.7zip or Notepad++.Notepad++
+function Get-ValidWingetId {
+    param([string]$Id)
+    $i = "$Id".Trim()
+    if ($i -match '^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$') { return $i }
+    Write-Err "'$i' is not a valid winget package Id (letters, digits, . _ + - only)."
+    return $null
+}
+
 function Wait-Key { [void](Read-Host '  Press Enter to continue') }
 
 function Get-OutFile {

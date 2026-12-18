@@ -178,6 +178,8 @@ Add-Tool -Id 'APP-11' -Category 'Apps & Office' -Name 'Install common apps (wing
         $id = Read-Host '  Package Id to install (from the Id column)'
         if (-not $id) { return }
     }
+    $id = Get-ValidWingetId $id
+    if (-not $id) { return }
     if (Confirm-Action "Install $id? (accepts the package license agreement)") {
         $code = Invoke-External $winget "install --id $id -e --silent --accept-source-agreements --accept-package-agreements"
         if ($code -eq 0) { Write-Ok "$id installed." } else { Write-Warn "winget finished with exit code $code." }
